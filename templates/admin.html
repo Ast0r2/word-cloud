@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% from "_brand.html" import brand with context %}
+
+{% block title %}发布台 · {{ app_name }}{% endblock %}
+{% block body_class %}page-admin{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+<div class="page-backdrop" aria-hidden="true">
+  <span class="backdrop-blob backdrop-blob-a"></span>
+  <span class="backdrop-blob backdrop-blob-b"></span>
+</div>
+
+<div class="admin-app">
+  <header class="topbar">
+    {{ brand('/admin') }}
+    <div class="topbar-tools">
+      <span class="topbar-label">发布者界面</span>
+      <button type="button" class="btn btn-quiet btn-small" id="logoutBtn" title="退出发布端">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3M14 8l4 4-4 4M18 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        退出
+      </button>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <aside class="rail" aria-label="问卷列表">
+      <div class="rail-head">
+        <div>
+          <p class="eyebrow">YOUR QUESTIONS</p>
+          <h2>我的问卷 <span class="count-badge" id="surveyCount">0</span></h2>
+        </div>
+        <button type="button" class="btn btn-ink btn-small rail-new" id="newSurveyBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          新建
+        </button>
+      </div>
+      <div id="surveyList" class="survey-list" aria-live="polite">
+        <div class="rail-loading" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="rail-foot">
+        <span class="rail-foot-dot" aria-hidden="true"></span>
+        每 2.5 秒自动同步 · 数据保存在持久化 SQLite
+      </div>
+    </aside>
+
+    <main id="workspace" class="workspace" tabindex="-1">
+      <div class="loading-card">
+        <span class="loading-orbit" aria-hidden="true"></span>
+        <p>正在准备发布台…</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+<dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle">
+  <div class="confirm-card">
+    <div class="confirm-glyph" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M24 6.5 42 38.5H6L24 6.5Z" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M24 18v10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="24" cy="33.2" r="1.9" fill="currentColor"/></svg>
+    </div>
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-outline" id="confirmCancel">取消</button>
+      <button type="button" class="btn btn-danger" id="confirmOk">确认</button>
+    </div>
+  </div>
+</dialog>
+
+<template id="createTemplate">
+  <section class="create-view">
+    <div class="create-copy">
+      <p class="eyebrow">A QUESTION FOR THE ROOM</p>
+      <h1>问全班<br><em>一个问题。</em></h1>
+      <p class="lede">一道题，一次思考。发布后学生扫码匿名作答，你的屏幕会实时长出整间教室的想法。</p>
+      <div class="create-side-note">
+        <span class="side-note-mark" aria-hidden="true">“</span>
+        <p>好的课堂问题不需要很长，只需要让每个人都敢写下第一句。</p>
+      </div>
+    </div>
+
+    <div class="panel create-card">
+      {% if not boot.public_base_url %}
+      <div class="notice notice-warn create-base-notice" role="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.15" fill="currentColor"/></svg>
+        <div>
+          <strong>还差一个最终公网地址</strong>
+          <p>现在可以创建问卷，但还不能生成可用二维码。请在 Railway 的 Variables 中把 <code>PUBLIC_BASE_URL</code> 设为生成的公开域名，然后重新部署。</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <form id="createForm" novalidate autocomplete="off">
+        <div class="field" data-field="question">
+          <div class="field-label-row">
+            <label class="field-label" for="questionInput">问题</label>
+            <span class="required-chip">必填</span>
+          </div>
+          <textarea id="questionInput"
+                    class="textarea question-input"
+                    name="question"
+                    rows="2"
+                    maxlength="{{ boot.max_question_length }}"
+                    placeholder="例如：用一个词形容你今天最大的收获"
+                    aria-describedby="questionError questionCounter"></textarea>
+          <div class="field-meta">
+            <p class="field-error" id="questionError" role="alert" hidden></p>
+            <span class="char-counter" id="questionCounter">0 / {{ boot.max_question_length }}</span>
+          </div>
+        </div>
+
+        <div class="type-picker">
+          <p class="field-label" id="typePickerLabel">作答形式</p>
+          <div class="type-options" role="radiogroup" aria-labelledby="typePickerLabel">
+            <button type="button" class="type-option is-selected" data-kind="text" role="radio" aria-checked="true">
+              <span class="type-icon" aria-hidden="true">
+                <svg viewBox="0 0 28 28"><path d="M5 8h18M5 14h14M5 20h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              </span>
+              <span class="type-copy"><strong>开放文本</strong><small>收集想法，生成词云</small></span>
+              <span class="type-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.2 8.2 3 3 6.6-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </button>
+            <button type="button" class="type-option" data-kind="single" role="radio" aria-checked="false">
+              <span class="type-icon" aria-hidden="true">
+                <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="8.2" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="14" cy="14" r="3.8" fill="currentColor"/></svg>
+              </span>
+              <span class="type-copy"><strong>单选</strong><small>每人选择最符合的一项</small></span>
+              <span class="type-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.2 8.2 3 3 6.6-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </button>
+            <button type="button" class="type-option" data-kind="multiple" role="radio" aria-checked="false">
+              <span class="type-icon" aria-hidden="true">
+                <svg viewBox="0 0 28 28"><rect x="5" y="5.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m6.8 9 1.5 1.5 2.3-2.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="15.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 19h6M16 9h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </span>
+              <span class="type-copy"><strong>多选</strong><small>允许选择多个选项</small></span>
+              <span class="type-check" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="m3.2 8.2 3 3 6.6-6.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </button>
+          </div>
+        </div>
+
+        <div id="typeTextPanel" class="type-panel">
+          <div class="box-count-row">
+            <div>
+              <p class="field-label">作答框数量</p>
+              <p class="field-hint" id="boxCountHint" aria-live="polite">学生将看到 1 个文本框</p>
+            </div>
+            <div class="stepper" role="group" aria-label="作答框数量">
+              <button type="button" class="stepper-btn" id="boxMinusBtn" aria-label="减少一个作答框">−</button>
+              <span class="stepper-value" id="boxCountValue">1</span>
+              <button type="button" class="stepper-btn" id="boxPlusBtn" aria-label="增加一个作答框">+</button>
+            </div>
+          </div>
+          <div class="box-dots" id="boxDots" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <p class="field-hint">学生可以只填其中一部分；每个作答框最多 {{ boot.max_text_length }} 字。</p>
+        </div>
+
+        <div id="typeChoicePanel" class="type-panel" hidden>
+          <div class="field-label-row">
+            <p class="field-label">选项</p>
+            <p class="field-hint">2–{{ boot.max_options }} 个，每个最多 {{ boot.max_option_length }} 字</p>
+          </div>
+          <div id="optionList" class="option-list"></div>
+          <button type="button" id="addOptionBtn" class="btn btn-ghost btn-small">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            添加选项
+          </button>
+          <p class="field-error" id="optionsError" role="alert" hidden></p>
+        </div>
+
+        <div id="formError" class="form-error" role="alert" hidden></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-large" id="publishBtn">
+            <span class="btn-label">发布并生成二维码</span>
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button type="button" class="btn btn-quiet" id="cancelCreateBtn" hidden>取消</button>
+        </div>
+        <p class="form-note">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.7 16 5v4.4c0 3.7-2.3 6.7-6 7.9-3.7-1.2-6-4.2-6-7.9V5l6-2.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          发布即开放。学生端完全匿名，不做重复提交限制；你可以在发布台随时关闭或重新开放。
+        </p>
+      </form>
+    </div>
+  </section>
+</template>
+
+<script id="adminBoot" type="application/json">{{ boot|tojson }}</script>
+
+<noscript>
+  <div class="noscript-note">发布台需要开启浏览器的 JavaScript。请开启后刷新本页。</div>
+</noscript>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('vendor/echarts.min.js') }}" defer></script>
+<script src="{{ asset('vendor/echarts-wordcloud.min.js') }}" defer></script>
+<script src="{{ asset('js/admin.js') }}" defer></script>
+{% endblock %}

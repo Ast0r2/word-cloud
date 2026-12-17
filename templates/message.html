@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_brand.html" import brand with context %}
+
+{% block title %}{{ title }} · {{ app_name }}{% endblock %}
+{% block body_class %}page-message{% endblock %}
+
+{% block body %}
+<div class="page-backdrop" aria-hidden="true">
+  <span class="backdrop-blob backdrop-blob-a"></span>
+  <span class="backdrop-blob backdrop-blob-b"></span>
+</div>
+
+<main class="message-shell">
+  <header class="message-topbar">
+    {{ brand('/') }}
+  </header>
+
+  <section class="message-card message-{{ tone|default('neutral') }}" role="alert">
+    <div class="message-glyph" aria-hidden="true">
+      {% if tone == 'warn' %}
+      <svg viewBox="0 0 64 64" role="presentation">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M32 20v17" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="32" cy="44.5" r="2.2" fill="currentColor"/>
+      </svg>
+      {% else %}
+      <svg viewBox="0 0 64 64" role="presentation">
+        <circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <path d="M21 32.5c3.6 2.4 7.1 5.5 10.3 9.2 3-6.2 7.5-11.6 13.4-16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      {% endif %}
+    </div>
+    <p class="eyebrow">{{ eyebrow|default('课堂快问') }}</p>
+    <h1>{{ title }}</h1>
+    <p class="message-text">{{ message }}</p>
+    <div class="message-actions">
+      <a class="btn btn-outline" href="/">返回首页</a>
+    </div>
+    <p class="message-code" aria-hidden="true">{{ code }}</p>
+  </section>
+</main>
+{% endblock %}

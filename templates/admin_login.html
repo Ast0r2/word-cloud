@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_brand.html" import brand with context %}
+
+{% block title %}发布端入口 · {{ app_name }}{% endblock %}
+{% block body_class %}page-admin-login{% endblock %}
+{% block head %}
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="{{ asset('css/login.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="page-backdrop" aria-hidden="true">
+  <span class="backdrop-blob backdrop-blob-a"></span>
+  <span class="backdrop-blob backdrop-blob-b"></span>
+</div>
+
+<main class="login-shell">
+  <header class="login-topbar">
+    {{ brand('/') }}
+  </header>
+
+  <section class="login-card panel" aria-labelledby="loginTitle">
+    <div class="login-head">
+      <span class="login-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" role="presentation">
+          <rect x="7" y="14" width="18" height="12" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M11 14v-3a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="16" cy="20" r="1.8" fill="currentColor"/>
+        </svg>
+      </span>
+      <p class="eyebrow">TEACHER ENTRANCE</p>
+      <h1 id="loginTitle">进入发布台</h1>
+      <p class="login-lede">这是老师专用的发布入口。首次进入需要输入部署时在环境变量中设置的 <code>ADMIN_KEY</code>；口令不会出现在网址或学生二维码里。</p>
+    </div>
+
+    {% if error %}
+    <div class="form-error login-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('admin_login') }}" class="login-form" autocomplete="off">
+      <label class="field-label" for="adminKey">发布口令</label>
+      <input class="login-input"
+             id="adminKey"
+             name="key"
+             type="password"
+             required
+             autofocus
+             autocomplete="current-password"
+             placeholder="请输入 ADMIN_KEY"
+             spellcheck="false">
+      <button type="submit" class="btn btn-primary btn-large btn-block login-submit">
+        进入发布台
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </form>
+
+    <p class="login-note">登录状态最多保留 12 小时；过期或退出后，再次打开 <code>/admin</code> 并输入口令即可。</p>
+
+    <div class="login-divider" aria-hidden="true"></div>
+
+    <p class="login-student-note">你是学生？不需要进入这里。请使用老师提供的二维码，或打开形如 <code>/f/…</code> 的填写链接。</p>
+  </section>
+
+  <footer class="login-footer">固定发布入口 <code>/admin</code> · 学生填写入口 <code>/f/…</code></footer>
+</main>
+{% endblock %}

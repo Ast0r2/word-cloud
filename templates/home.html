@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_brand.html" import brand with context %}
+
+{% block title %}{{ app_name }} · 匿名课堂问卷{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block body %}
+<div class="page-backdrop" aria-hidden="true">
+  <span class="backdrop-blob backdrop-blob-a"></span>
+  <span class="backdrop-blob backdrop-blob-b"></span>
+</div>
+
+<main class="home-shell">
+  <header class="home-topbar">
+    {{ brand(none) }}
+  </header>
+
+  <section class="home-card">
+    <p class="eyebrow">READY WHEN YOU ARE</p>
+    <h1>请用老师给的<br><em>链接或二维码</em>进入。</h1>
+    <p class="home-text">这里是一个课堂匿名短问卷入口。每一份回答都会被即时汇总，帮助学生看见彼此的想法，也让老师更快了解全班。</p>
+    <div class="home-steps" aria-label="填写方式">
+      <div class="home-step">
+        <span class="step-no">01</span>
+        <div><strong>扫码或打开链接</strong><p>二维码里只有问卷地址，不包含发布端信息。</p></div>
+      </div>
+      <div class="home-step">
+        <span class="step-no">02</span>
+        <div><strong>直接作答</strong><p>无需注册或登录，系统不会要求填写姓名和学号。</p></div>
+      </div>
+      <div class="home-step">
+        <span class="step-no">03</span>
+        <div><strong>提交即可</strong><p>允许重复提交，方便多位同学轮流使用同一台设备。</p></div>
+      </div>
+    </div>
+    <p class="home-note">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      老师没有在这里放问卷？请确认你打开的是当前这节课的链接。
+    </p>
+  </section>
+
+  <footer class="home-footer">一道题，听见全班的想法。</footer>
+</main>
+{% endblock %}

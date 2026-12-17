@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% from "_brand.html" import brand with context %}
+
+{% block title %}匿名作答 · {{ app_name }}{% endblock %}
+{% block body_class %}page-survey{% endblock %}
+{% block head %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+<div class="page-backdrop" aria-hidden="true">
+  <span class="backdrop-blob backdrop-blob-a"></span>
+  <span class="backdrop-blob backdrop-blob-b"></span>
+</div>
+
+<main class="survey-shell">
+  <header class="survey-topbar">
+    {{ brand(none, compact=True) }}
+    <span class="anonymous-chip">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      匿名作答
+    </span>
+  </header>
+
+  <section class="survey-card" id="surveyCard"{% if not is_open %} hidden{% endif %}>
+    {% if is_open %}
+    <form id="responseForm"
+          data-survey-id="{{ survey.id }}"
+          data-kind="{{ survey.kind }}"
+          data-box-count="{{ survey.box_count }}"
+          novalidate>
+      <header class="survey-card-head">
+        <div class="survey-chips">
+          <span class="type-chip type-chip-{{ survey.kind }}">{{ kind_label }}</span>
+          {% if survey.kind == 'text' and survey.box_count > 1 %}
+          <span class="meta-chip">{{ survey.box_count }} 个回答框</span>
+          <span class="meta-chip">可只填一部分</span>
+          {% endif %}
+        </div>
+        <h1>{{ survey.question }}</h1>
+        <p class="survey-hint">
+          {% if survey.kind == 'text' and survey.box_count > 1 %}
+            你有几个想法？可以分别写在不同回答框里。每个回答框最多 {{ max_text_length }} 字。
+          {% elif survey.kind == 'text' %}
+            写下你的想法、关键词或一句话，老师会用它生成词云。最多 {{ max_text_length }} 字。
+          {% elif survey.kind == 'single' %}
+            请选择一个最符合你真实想法的选项。
+          {% else %}
+            可以选择多个选项，选出所有符合你想法的答案。
+          {% endif %}
+        </p>
+      </header>
+
+      {% if survey.kind == 'text' %}
+      <div class="answer-fields">
+        {% for i in range(survey.box_count) %}
+        <div class="answer-field" data-field-index="{{ i }}">
+          <div class="field-heading">
+            <label for="textBox{{ i }}">{% if survey.box_count == 1 %}你的回答{% else %}回答 {{ i + 1 }}{% endif %}</label>
+            <span class="optional-chip">可选</span>
+          </div>
+          <textarea id="textBox{{ i }}"
+                    class="textarea survey-textarea"
+                    name="box{{ i }}"
+                    data-box-index="{{ i }}"
+                    rows="{{ 4 if survey.box_count == 1 else 3 }}"
+                    maxlength="{{ max_text_length }}"
+                    placeholder="{% if survey.box_count == 1 %}写下你的想法、关键词或一句话…{% else %}写下第 {{ i + 1 }} 个想法…{% endif %}"
+                    autocomplete="off"
+                    spellcheck="false"></textarea>
+          <div class="textarea-foot">
+            <span>任何想法都值得被听见</span>
+            <span class="char-count" data-count-for="{{ i }}">0 / {{ max_text_length }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <fieldset class="choice-fieldset">
+        <legend class="sr-only">请选择答案</legend>
+        <div class="choice-list choice-list-{{ survey.kind }}">
+          {% for option in survey.options %}
+          <label class="choice-card">
+            <input class="choice-input"
+                   type="{{ 'radio' if survey.kind == 'single' else 'checkbox' }}"
+                   name="{{ 'choice' if survey.kind == 'single' else 'choices' }}"
+                   value="{{ option.id }}">
+            <span class="choice-control" aria-hidden="true">
+              <span class="choice-letter">{{ 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[loop.index0] }}</span>
+            </span>
+            <span class="choice-text">{{ option.text }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endif %}
+
+      <div class="form-error" id="formError" role="alert" tabindex="-1" hidden></div>
+
+      <div class="submit-area">
+        <button type="submit" class="btn btn-primary btn-large btn-block" id="submitBtn">
+          <span class="btn-label">提交回答</span>
+          <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="privacy-note">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.7 16 5v4.4c0 3.7-2.3 6.7-6 7.9-3.7-1.2-6-4.2-6-7.9V5l6-2.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m7.4 10 1.7 1.7 3.5-3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          匿名提交，不收集姓名、学号或设备信息。同一设备可以再次填写。
+        </p>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="survey-card survey-result survey-success" id="successPanel" hidden tabindex="-1" role="status">
+    <div class="result-glyph result-glyph-success" aria-hidden="true">
+      <svg viewBox="0 0 64 64" role="presentation">
+        <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M20.5 32.5c4 2.2 7.7 5.2 10.8 8.8 3.4-6.5 8.1-12 14.2-16.2" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <p class="eyebrow">ANSWER RECEIVED</p>
+    <h2>已收到，谢谢你的回答。</h2>
+    <p class="result-text">你的回答已经匿名提交。老师那边会实时汇总大家的想法。</p>
+    <button type="button" class="btn btn-outline btn-large" id="againBtn">再提交一份</button>
+  </section>
+
+  <section class="survey-card survey-result survey-closed" id="closedPanel" {% if is_open %}hidden{% endif %} tabindex="-1">
+    <div class="result-glyph result-glyph-closed" aria-hidden="true">
+      <svg viewBox="0 0 64 64" role="presentation">
+        <circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <rect x="22" y="30" width="20" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <path d="M26 30v-4.5a6 6 0 0 1 12 0V30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p class="eyebrow">CLOSED</p>
+    <h2>这份问卷已经关闭。</h2>
+    <p class="result-text">本次收集已经结束，暂时不能再提交。如果老师重新开放，刷新本页即可继续作答。</p>
+    <button type="button" class="btn btn-outline btn-large" id="refreshStatusBtn">刷新看看</button>
+  </section>
+
+  <footer class="survey-footer">
+    <span>课堂快问</span>
+    <span class="footer-dot" aria-hidden="true"></span>
+    <span>一道题，听见全班的想法</span>
+  </footer>
+</main>
+
+<noscript>
+  <div class="noscript-note">填写问卷需要开启浏览器的 JavaScript。请开启后刷新本页。</div>
+</noscript>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ asset('js/survey.js') }}" defer></script>
+{% endblock %}
